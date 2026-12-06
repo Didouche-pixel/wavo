@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wavo — L'entraîneur parle, l'appli chronomètre</title>
+<meta name="description" content="Wavo : l'application qui permet aux entraîneurs de natation de dicter les temps de leurs nageurs à la voix. Projet de fin d'études Epitech MSc.">
+<link rel="icon" href="logo.png">
+<style>
+  @font-face{font-family:'Big Shoulders Display';src:url(fonts/BigShoulders.ttf) format('truetype');font-weight:100 900;font-display:swap}
+  @font-face{font-family:'Atkinson Hyperlegible';src:url(fonts/Atkinson-Regular.ttf) format('truetype');font-weight:400;font-display:swap}
+  @font-face{font-family:'Atkinson Hyperlegible';src:url(fonts/Atkinson-Bold.ttf) format('truetype');font-weight:700;font-display:swap}
+  :root{
+    --water:#2FA4C9;   /* eau du bassin */
+    --water-l:#D9F0F7; /* carrelage clair */
+    --tile:#F7FBFC;    /* carrelage blanc */
+    --lane:#0D3B66;    /* lignes noires du fond, bleu profond */
+    --ink:#12233A;
+    --red:#E8443A;     /* flotteurs près du mur */
+    --yellow:#F6C744;  /* flotteurs */
+    --muted:#4A6075;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--tile);color:var(--ink);font-family:'Atkinson Hyperlegible',system-ui,sans-serif;font-size:18px;line-height:1.55}
+  h1,h2,h3,.big{font-family:'Big Shoulders Display',Impact,sans-serif;margin:0;line-height:.95;letter-spacing:.005em}
+  h2{font-size:clamp(44px,7vw,84px);font-weight:900;text-transform:none}
+  h3{font-size:30px;font-weight:800}
+  p{margin:0}
+  a{color:inherit}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+  section{padding:96px 0}
+  .sub{font-size:20px;color:var(--muted);max-width:560px;margin-top:18px}
+  :focus-visible{outline:3px solid var(--yellow);outline-offset:3px}
+
+  /* ligne d'eau : le motif qui sépare les sections */
+  .rope{height:16px;background:
+      repeating-linear-gradient(90deg,var(--lane) 0 26px,var(--tile) 26px 30px);
+    border-radius:8px}
+  .rope.warm{background:repeating-linear-gradient(90deg,var(--red) 0 26px,var(--tile) 26px 30px,var(--yellow) 30px 56px,var(--tile) 56px 60px)}
+
+  .btn{display:inline-block;font-family:'Big Shoulders Display';font-weight:800;font-size:22px;letter-spacing:.02em;
+    background:var(--yellow);color:var(--ink);text-decoration:none;padding:12px 26px;border-radius:6px;border:3px solid var(--ink)}
+  .btn.alt{background:transparent;color:#fff;border-color:#fff}
+
+  /* ---------- HERO ---------- */
+  header{background:var(--water);color:#fff;position:relative;overflow:hidden}
+  .top{display:flex;justify-content:space-between;align-items:center;padding:22px 0}
+  .logo{display:flex;align-items:center;gap:12px;font-family:'Big Shoulders Display';font-weight:900;font-size:34px;text-decoration:none;color:#fff}
+  .logo img{width:40px;height:40px;border-radius:10px}
+  .hero{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center;padding:28px 0 72px}
+  .hero h1{font-size:clamp(64px,9vw,116px);font-weight:900;line-height:.94}
+  .hero p{font-size:21px;margin-top:22px;max-width:470px;color:#F2FBFE}
+  .hero .ctas{display:flex;gap:14px;flex-wrap:wrap;margin-top:30px}
+  .pool{width:100%;height:auto;display:block;border-radius:14px;box-shadow:0 0 0 6px var(--tile),0 24px 50px rgba(13,59,102,.35)}
+  .pool .time{opacity:0;animation:pop .45s cubic-bezier(.2,1.4,.5,1) forwards}
+  .pool .t1{animation-delay:.6s}.pool .t2{animation-delay:1.3s}.pool .t3{animation-delay:2s}
+  .pool .bars rect{transform-origin:center;animation:talk 1s ease-in-out 3 alternate}
+  @keyframes pop{from{opacity:0;transform:translateY(8px) scale(.85)}to{opacity:1;transform:none}}
+  @keyframes talk{from{transform:scaleY(.35)}to{transform:scaleY(1)}}
+  @media (prefers-reduced-motion:reduce){.pool .time{animation:none;opacity:1}.pool .bars rect{animation:none}}
+
+  /* ---------- VIDEO ---------- */
+  .video{background:var(--tile);padding:72px 0 0}
+  .frame{border:6px solid var(--ink);border-radius:14px;overflow:hidden;background:#000}
+  .frame video{display:block;width:100%;height:auto}
+
+  /* ---------- PROBLEME (schéma) ---------- */
+  .problem{display:grid;grid-template-columns:.9fr 1.1fr;gap:48px;align-items:center}
+  .problem svg{width:100%;height:auto}
+  .pains{list-style:none;padding:0;margin:30px 0 0;display:grid;gap:18px}
+  .pains li{display:flex;gap:16px;align-items:center;font-size:20px}
+  .pains .ic{flex:none;width:54px;height:54px;border-radius:50%;background:var(--water-l);display:grid;place-items:center}
+
+  /* ---------- TERRAIN (bulles) ---------- */
+  .field{background:var(--water-l)}
+  .bubbles{display:grid;grid-template-columns:repeat(3,1fr);gap:26px;margin-top:48px}
+  .who{display:flex;align-items:center;gap:12px;margin-bottom:14px;font-weight:700}
+  .who .av{width:56px;height:56px;border-radius:50%;background:#fff;border:3px solid var(--lane);display:grid;place-items:center}
+  .bubble{position:relative;background:#fff;border:3px solid var(--lane);border-radius:18px;padding:20px 22px;font-size:19px}
+  .bubble:before{content:"";position:absolute;top:-14px;left:24px;width:20px;height:20px;background:#fff;border-left:3px solid var(--lane);border-top:3px solid var(--lane);transform:rotate(45deg)}
+  .bubble b{background:linear-gradient(transparent 60%,var(--yellow) 60%)}
+  .fine{font-size:15px;color:var(--muted);margin-top:26px}
+
+  /* ---------- COMMENT CA MARCHE (schéma de flux) ---------- */
+  .how{background:var(--lane);color:#fff}
+  .how .sub{color:#BFD9E6}
+  .flow{width:100%;height:auto;margin-top:44px}
+  .flow-m{display:none}
+
+  /* ---------- COMPARATIF (matrice) ---------- */
+  .matrix{width:100%;border-collapse:separate;border-spacing:0 10px;margin-top:40px;font-size:18px}
+  .matrix th{font-family:'Big Shoulders Display';font-weight:800;font-size:22px;text-align:center;padding:0 8px 6px;color:var(--lane)}
+  .matrix th:first-child{text-align:left}
+  .matrix td{background:#fff;padding:14px 10px;text-align:center;border-top:2px solid var(--water-l);border-bottom:2px solid var(--water-l)}
+  .matrix td:first-child{text-align:left;font-weight:700;border-left:2px solid var(--water-l);border-radius:10px 0 0 10px;padding-left:18px}
+  .matrix td:last-child{border-right:2px solid var(--water-l);border-radius:0 10px 10px 0}
+  .matrix tr.us td{background:var(--yellow);border-color:var(--ink)}
+  .matrix .y{color:#11845B;font-size:24px;font-weight:700}
+  .matrix .n{color:#B7C4CE;font-size:24px;font-weight:700}
+  .scroll{overflow-x:auto}
+
+  /* ---------- FEUILLE DE ROUTE (bassin de 3 longueurs) ---------- */
+  .road{margin-top:48px;position:relative}
+  .lanes{display:grid;grid-template-columns:repeat(3,1fr);background:var(--water);border-radius:14px;border:6px solid var(--tile);box-shadow:0 0 0 3px var(--water-l);overflow:hidden}
+  .len{padding:26px 24px 30px;color:#fff;border-right:4px dashed rgba(255,255,255,.55);position:relative}
+  .len:last-child{border-right:none}
+  .len .when{font-family:'Big Shoulders Display';font-weight:900;font-size:46px;line-height:1}
+  .len h3{color:#fff;margin:6px 0 8px;font-size:28px}
+  .len p{color:#F2FBFE;font-size:17px}
+  .len.now{background:rgba(13,59,102,.35)}
+  .here{display:inline-block;background:var(--yellow);color:var(--ink);font-weight:700;font-size:14px;border-radius:999px;padding:3px 12px;margin-bottom:12px}
+
+  /* ---------- REJOINDRE ---------- */
+  .join{background:var(--water);color:#fff}
+  .join .sub{color:#F2FBFE}
+  .roles{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;margin-top:44px}
+  .role{background:#fff;color:var(--ink);border:3px solid var(--ink);border-radius:14px;padding:22px 18px;text-align:center}
+  .role svg{width:52px;height:52px;margin:0 auto 10px;display:block}
+  .role h3{font-size:26px}
+  .role p{font-size:16px;color:var(--muted);margin-top:6px}
+  .join .ctas{margin-top:40px}
+
+  footer{background:var(--lane);color:#BFD9E6;padding:26px 0;font-size:15px}
+  footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+
+  @media (max-width:900px){
+    section{padding:72px 0}
+    .hero,.problem{grid-template-columns:1fr}
+    .bubbles{grid-template-columns:1fr}
+    .roles{grid-template-columns:repeat(2,1fr)}
+    .lanes{grid-template-columns:1fr}
+    .len{border-right:none;border-bottom:4px dashed rgba(255,255,255,.55)}
+    .len:last-child{border-bottom:none}
+    .flow{display:none}.flow-m{display:block;max-width:360px;margin:40px auto 0}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="top">
+      <a class="logo" href="#"><img src="logo.png" alt="">Wavo</a>
+      <a class="btn" href="#rejoindre" style="font-size:18px;padding:8px 18px">Rejoindre l'équipe</a>
+    </div>
+    <div class="hero">
+      <div>
+        <h1>L'entraîneur parle. L'appli chronomètre.</h1>
+        <p>Le coach dicte les temps au bord du bassin. Wavo les range, nageur par nageur.</p>
+        <div class="ctas">
+          <a class="btn" href="#teaser">Voir le teaser</a>
+          <a class="btn alt" href="#comment">Comment ça marche</a>
+        </div>
+      </div>
+
+      <!-- Bassin vu du dessus : 3 lignes, les temps dictés apparaissent -->
+      <svg class="pool" viewBox="0 0 560 400" role="img" aria-label="Bassin vu du dessus : le coach dicte les temps, ils s'affichent dans chaque ligne">
+        <rect width="560" height="400" fill="#38B3D6"/>
+        <g stroke="#2E9FC2" stroke-width="2">
+          <path d="M0 50H560M0 100H560M0 150H560M0 200H560M0 250H560M0 300H560M0 350H560"/>
+          <path d="M70 0V400M140 0V400M210 0V400M280 0V400M350 0V400M420 0V400M490 0V400"/>
+        </g>
+        <!-- lignes de fond -->
+        <g fill="#0D3B66" opacity=".55">
+          <rect x="60" y="91" width="380" height="16"/><rect x="434" y="72" width="16" height="54"/>
+          <rect x="60" y="197" width="380" height="16"/><rect x="434" y="178" width="16" height="54"/>
+          <rect x="60" y="303" width="380" height="16"/><rect x="434" y="284" width="16" height="54"/>
+        </g>
+        <!-- lignes d'eau -->
+        <g>
+          <rect x="0" y="150" width="500" height="12" fill="url(#rope)"/>
+          <rect x="0" y="256" width="500" height="12" fill="url(#rope)"/>
+        </g>
+        <defs>
+          <pattern id="rope" width="24" height="12" patternUnits="userSpaceOnUse">
+            <rect width="20" height="12" rx="6" fill="#F6C744"/>
+          </pattern>
+        </defs>
+        <!-- mur et coach -->
+        <rect x="500" y="0" width="60" height="400" fill="#F7FBFC"/>
+        <g transform="translate(530 205)">
+          <circle r="22" fill="#12233A"/>
+          <circle cy="-6" r="8" fill="#F7FBFC"/>
+          <path d="M-12 12a12 9 0 0 1 24 0" fill="#F7FBFC"/>
+          <circle cx="9" cy="3" r="3.5" fill="#F6C744"/>
+        </g>
+        <!-- onde de voix -->
+        <g class="bars" fill="#12233A" transform="translate(512 250)">
+          <rect x="0" y="-8" width="4" height="16" rx="2"/><rect x="7" y="-14" width="4" height="28" rx="2"/>
+          <rect x="14" y="-6" width="4" height="12" rx="2"/><rect x="21" y="-12" width="4" height="24" rx="2"/>
+          <rect x="28" y="-4" width="4" height="8" rx="2"/>
+        </g>
+        <!-- nageurs -->
+        <g fill="#F7FBFC"><ellipse cx="405" cy="75" rx="18" ry="7"/><circle cx="425" cy="75" r="7" fill="#E8443A"/></g>
+        <g fill="#F7FBFC"><ellipse cx="400" cy="232" rx="18" ry="7"/><circle cx="420" cy="232" r="7" fill="#F6C744"/></g>
+        <g fill="#F7FBFC"><ellipse cx="395" cy="338" rx="18" ry="7"/><circle cx="415" cy="338" r="7" fill="#12233A"/></g>
+        <!-- temps dictés -->
+        <g class="time t1"><rect x="166" y="40" width="208" height="44" rx="8" fill="#F7FBFC" stroke="#12233A" stroke-width="3"/>
+          <text x="270" y="72" text-anchor="middle" font-family="Big Shoulders Display, Impact" font-weight="900" font-size="30" fill="#12233A">Cyril · 58″3</text></g>
+        <g class="time t2"><rect x="156" y="198" width="228" height="44" rx="8" fill="#F7FBFC" stroke="#12233A" stroke-width="3"/>
+          <text x="270" y="230" text-anchor="middle" font-family="Big Shoulders Display, Impact" font-weight="900" font-size="30" fill="#12233A">Mohamed · 1′04″</text></g>
+        <g class="time t3"><rect x="156" y="304" width="228" height="44" rx="8" fill="#F6C744" stroke="#12233A" stroke-width="3"/>
+          <text x="270" y="336" text-anchor="middle" font-family="Big Shoulders Display, Impact" font-weight="900" font-size="30" fill="#12233A">Ahmed · 1′10″ ✓</text></g>
+      </svg>
+    </div>
+  </div>
+</header>
+
+<div class="video" id="teaser">
+  <div class="wrap">
+    <div class="frame">
+      <video controls preload="metadata" poster="poster.jpg" playsinline>
+        <source src="teaser.mp4" type="video/mp4">
+        <a href="teaser.mp4">Télécharger le teaser</a>
+      </video>
+    </div>
+  </div>
+</div>
+
+<section id="probleme">
+  <div class="wrap problem">
+    <!-- Schéma : un coach, deux mains, trop de choses à faire -->
+    <svg viewBox="0 0 420 380" role="img" aria-label="Un coach entre son chronomètre, son carnet et vingt nageurs">
+      <circle cx="210" cy="190" r="150" fill="#D9F0F7"/>
+      <g stroke="#0D3B66" stroke-width="3" stroke-dasharray="6 7" fill="none">
+        <path d="M210 160L90 80"/><path d="M210 160L330 80"/><path d="M210 230L210 320"/>
+      </g>
+      <!-- coach -->
+      <circle cx="210" cy="150" r="26" fill="#12233A"/>
+      <path d="M168 238a42 42 0 0 1 84 0z" fill="#12233A"/>
+      <!-- chrono -->
+      <g transform="translate(90 80)"><circle r="42" fill="#fff" stroke="#12233A" stroke-width="4"/>
+        <rect x="-7" y="-56" width="14" height="10" rx="3" fill="#12233A"/>
+        <path d="M0 0V-26M0 0L16 10" stroke="#E8443A" stroke-width="5" stroke-linecap="round"/></g>
+      <!-- carnet -->
+      <g transform="translate(330 80)"><rect x="-32" y="-40" width="64" height="80" rx="6" fill="#fff" stroke="#12233A" stroke-width="4"/>
+        <path d="M-18 -18H18M-18 -4H18M-18 10H8" stroke="#4A6075" stroke-width="4" stroke-linecap="round"/>
+        <path d="M22 -30l14 -14" stroke="#F6C744" stroke-width="8" stroke-linecap="round"/></g>
+      <!-- nageurs -->
+      <g transform="translate(210 330)">
+        <g fill="#2FA4C9"><circle cx="-80" r="12"/><circle cx="-48" r="12"/><circle cx="-16" r="12"/><circle cx="16" r="12"/><circle cx="48" r="12"/><circle cx="80" r="12"/></g>
+        <text y="44" text-anchor="middle" font-family="Big Shoulders Display, Impact" font-weight="900" font-size="28" fill="#12233A">× 20 nageurs</text>
+      </g>
+      <text x="210" y="108" text-anchor="middle" font-family="Big Shoulders Display, Impact" font-weight="900" font-size="34" fill="#E8443A">?</text>
+    </svg>
+
+    <div>
+      <h2>Deux mains. Vingt nageurs.</h2>
+      <p class="sub">Pendant une série, le coach chronomètre, note et observe en même temps. Il ne peut pas tout faire.</p>
+      <ul class="pains">
+        <li><span class="ic"><svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="#12233A" stroke-width="2.5" stroke-linecap="round"><circle cx="15" cy="15" r="6"/><path d="M2 15s5-8 13-8 13 8 13 8-5 8-13 8S2 15 2 15z"/><path d="M4 26L26 4" stroke="#E8443A"/></svg></span>Ses yeux sont sur le chrono, pas sur les nageurs.</li>
+        <li><span class="ic"><svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="#12233A" stroke-width="2.5" stroke-linecap="round"><rect x="6" y="4" width="18" height="22" rx="2"/><path d="M10 10h10M10 15h10M10 20h5"/><path d="M4 26L26 4" stroke="#E8443A"/></svg></span>Les temps et les remarques se perdent.</li>
+        <li><span class="ic"><svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="#12233A" stroke-width="2.5" stroke-linecap="round"><path d="M5 24l6-7 5 4 9-11"/><path d="M19 10h6v6"/><path d="M4 26L26 4" stroke="#E8443A"/></svg></span>Le nageur ne voit jamais sa progression.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<div class="wrap"><div class="rope"></div></div>
+
+<section class="field" id="terrain">
+  <div class="wrap">
+    <h2>Ce qu'on a entendu au bord du bassin</h2>
+    <div class="bubbles">
+      <div>
+        <div class="who"><span class="av"><svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="#12233A" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="17" r="7"/><path d="M17 12l9-5M19 17h8"/></svg></span>Entraîneur en club</div>
+        <div class="bubble">Ce qui se perd, ce sont aussi <b>mes commentaires</b> sur chaque nageur, et ses <b>records personnels</b>.</div>
+      </div>
+      <div>
+        <div class="who"><span class="av"><svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="#12233A" stroke-width="2.5" stroke-linecap="round"><circle cx="15" cy="19" r="7"/><path d="M10 3l5 9 5-9"/><path d="M15 16v6"/></svg></span>Ancien entraîneur de haut niveau</div>
+        <div class="bubble">Voir ses chronos, ça <b>motive les nageurs</b>. Et le coach peut enfin suivre chacun.</div>
+      </div>
+      <div>
+        <div class="who"><span class="av"><svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="#12233A" stroke-width="2.5" stroke-linecap="round"><path d="M5 17a10 10 0 0 1 20 0z"/><path d="M4 23c3 2 5 2 8 0s5-2 8 0 5 2 7 0"/></svg></span>Ancienne nageuse de compétition</div>
+        <div class="bubble">Ce que je voulais, c'était <b>voir ma progression</b>.</div>
+      </div>
+    </div>
+    <p class="fine">Propos reformulés et anonymisés, recueillis en août, octobre et novembre 2026.</p>
+  </div>
+</section>
+
+<section class="how" id="comment">
+  <div class="wrap">
+    <h2>Comment ça marche</h2>
+    <p class="sub">La séance ne change pas. Seule la saisie disparaît.</p>
+
+    <!-- Schéma de flux, version large -->
+    <svg class="flow" viewBox="0 0 1080 300" role="img" aria-label="Le coach parle dans un micro, Wavo filtre sa voix, comprend le temps et le nageur, puis range tout dans l'espace du coach et dans celui de chaque nageur">
+      <defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#F6C744"/></marker></defs>
+      <g fill="none" stroke="#F6C744" stroke-width="4" marker-end="url(#ar)">
+        <path d="M168 150H236"/><path d="M402 150H470"/><path d="M636 150H704"/>
+        <path d="M868 150C900 150 900 80 926 80"/><path d="M868 150C900 150 900 220 926 220"/>
+      </g>
+      <!-- 1 coach -->
+      <g transform="translate(20 70)">
+        <rect width="148" height="160" rx="14" fill="#F7FBFC"/>
+        <circle cx="74" cy="56" r="22" fill="#12233A"/><path d="M40 112a34 28 0 0 1 68 0z" fill="#12233A"/>
+        <circle cx="90" cy="76" r="5" fill="#F6C744"/>
+        <text x="74" y="146" text-anchor="middle" font-family="Big Shoulders Display, Impact" font-weight="800" font-size="24" fill="#12233A">Il parle</text>
+      </g>
+      <!-- 2 filtre -->
+      <g transform="translate(250 70)">
+        <rect width="152" height="160" rx="14" fill="#F7FBFC"/>
+        <g fill="#2FA4C9"><rect x="30" y="54" width="6" height="22" rx="3"/><rect x="42" y="42" width="6" height="46" rx="3"/><rect x="54" y="50" width="6" height="30" rx="3"/></g>
+        <g fill="#B7C4CE"><rect x="72" y="58" width="6" height="14" rx="3"/><rect x="84" y="52" width="6" height="26" rx="3"/><rect x="96" y="60" width="6" height="10" rx="3"/></g>
+        <path d="M68 40L106 92" stroke="#E8443A" stroke-width="4" stroke-linecap="round"/>
+        <text x="76" y="128" text-anchor="middle" font-family="Big Shoulders Display, Impact" font-weight="800" font-size="24" fill="#12233A">Seule sa voix</text>
+        <text x="76" y="148" text-anchor="middle" font-family="Atkinson Hyperlegible" font-size="13" fill="#4A6075">pas l'eau, pas les sifflets</text>
+      </g>
+      <!-- 3 comprend -->
+      <g transform="translate(484 70)">
+        <rect width="152" height="160" rx="14" fill="#F7FBFC"/>
+        <rect x="18" y="30" width="116" height="30" rx="6" fill="#D9F0F7"/>
+        <text x="76" y="51" text-anchor="middle" font-family="Atkinson Hyperlegible" font-size="13" fill="#12233A">« Ahmed, une-dix »</text>
+        <path d="M76 66v12" stroke="#12233A" stroke-width="3"/>
+        <rect x="28" y="82" width="96" height="30" rx="6" fill="#F6C744"/>
+        <text x="76" y="104" text-anchor="middle" font-family="Big Shoulders Display, Impact" font-weight="900" font-size="20" fill="#12233A">Ahmed · 1′10″</text>
+        <text x="76" y="142" text-anchor="middle" font-family="Big Shoulders Display, Impact" font-weight="800" font-size="24" fill="#12233A">Il comprend</text>
+      </g>
+      <!-- 4 range -->
+      <g transform="translate(718 70)">
+        <rect width="150" height="160" rx="14" fill="#F7FBFC"/>
+        <g fill="#fff" stroke="#12233A" stroke-width="3"><rect x="34" y="30" width="82" height="22" rx="4"/><rect x="34" y="58" width="82" height="22" rx="4"/><rect x="34" y="86" width="82" height="22" rx="4"/></g>
+        <g fill="#2FA4C9"><circle cx="46" cy="41" r="5"/><circle cx="46" cy="69" r="5"/><circle cx="46" cy="97" r="5"/></g>
+        <text x="75" y="142" text-anchor="middle" font-family="Big Shoulders Display, Impact" font-weight="800" font-size="24" fill="#12233A">Il range</text>
+      </g>
+      <!-- 5 sorties -->
+      <g transform="translate(934 30)">
+        <rect width="132" height="100" rx="14" fill="#F6C744"/>
+        <rect x="26" y="20" width="80" height="44" rx="4" fill="#fff" stroke="#12233A" stroke-width="3"/>
+        <path d="M36 54l14-14 10 8 16-16" stroke="#2FA4C9" stroke-width="3" fill="none"/>
+        <text x="66" y="88" text-anchor="middle" font-family="Big Shoulders Display, Impact" font-weight="800" font-size="20" fill="#12233A">Espace coach</text>
+      </g>
+      <g transform="translate(934 170)">
+        <rect width="132" height="100" rx="14" fill="#F6C744"/>
+        <rect x="50" y="12" width="32" height="54" rx="6" fill="#fff" stroke="#12233A" stroke-width="3"/>
+        <path d="M56 52l6-8 6 4 8-10" stroke="#2FA4C9" stroke-width="3" fill="none"/>
+        <text x="66" y="88" text-anchor="middle" font-family="Big Shoulders Display, Impact" font-weight="800" font-size="20" fill="#12233A">Espace nageur</text>
+      </g>
+    </svg>
+
+    <!-- Schéma de flux, version mobile -->
+    <svg class="flow-m" viewBox="0 0 320 560" role="img" aria-label="Le coach parle, Wavo garde sa voix, comprend, range, puis remplit l'espace du coach et du nageur">
+      <defs><marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#F6C744"/></marker></defs>
+      <g fill="none" stroke="#F6C744" stroke-width="4" marker-end="url(#ar2)"><path d="M160 76V104"/><path d="M160 186V214"/><path d="M160 296V324"/><path d="M160 406V434"/></g>
+      <g font-family="Big Shoulders Display, Impact" font-weight="800" font-size="26" fill="#12233A" text-anchor="middle">
+        <rect x="40" y="6" width="240" height="70" rx="14" fill="#F7FBFC"/><text x="160" y="50">Le coach parle</text>
+        <rect x="40" y="116" width="240" height="70" rx="14" fill="#F7FBFC"/><text x="160" y="160">Seule sa voix compte</text>
+        <rect x="40" y="226" width="240" height="70" rx="14" fill="#F7FBFC"/><text x="160" y="270">Wavo comprend</text>
+        <rect x="40" y="336" width="240" height="70" rx="14" fill="#F7FBFC"/><text x="160" y="380">Il range par nageur</text>
+        <rect x="10" y="446" width="140" height="70" rx="14" fill="#F6C744"/><text x="80" y="490" font-size="22">Espace coach</text>
+        <rect x="170" y="446" width="140" height="70" rx="14" fill="#F6C744"/><text x="240" y="490" font-size="22">Espace nageur</text>
+      </g>
+    </svg>
+  </div>
+</section>
+
+<section id="alternatives">
+  <div class="wrap">
+    <h2>Ce qui existe déjà</h2>
+    <p class="sub">Le besoin est réel : des solutions existent. Aucune ne laisse au coach les mains libres sans équiper chaque nageur.</p>
+    <div class="scroll">
+      <table class="matrix">
+        <tr><th></th><th>Mains libres</th><th>Suivi pour le nageur</th><th>Rien à porter pour le nageur</th></tr>
+        <tr><td>Chrono et carnet</td><td class="n" aria-label="non">✕</td><td class="n" aria-label="non">✕</td><td class="y" aria-label="oui">✓</td></tr>
+        <tr><td>Tableur</td><td class="n" aria-label="non">✕</td><td class="n" aria-label="non">✕</td><td class="y" aria-label="oui">✓</td></tr>
+        <tr><td>Applis de chrono</td><td class="n" aria-label="non">✕</td><td class="n" aria-label="non">✕</td><td class="y" aria-label="oui">✓</td></tr>
+        <tr><td>Capteurs portés</td><td class="y" aria-label="oui">✓</td><td class="y" aria-label="oui">✓</td><td class="n" aria-label="non">✕</td></tr>
+        <tr class="us"><td>Wavo (objectif)</td><td class="y" aria-label="oui">✓</td><td class="y" aria-label="oui">✓</td><td class="y" aria-label="oui">✓</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<div class="wrap"><div class="rope warm"></div></div>
+
+<section id="route">
+  <div class="wrap">
+    <h2>Trois longueurs jusqu'au produit</h2>
+    <div class="road">
+      <div class="lanes">
+        <div class="len now"><span class="here">On est ici</span><div class="when">T7</div><h3>Idéation</h3><p>Le problème, le terrain, l'équipe.</p></div>
+        <div class="len"><div class="when">T8</div><h3>Conception</h3><p>L'architecture et les premiers tests de voix en piscine.</p></div>
+        <div class="len"><div class="when">T9 – T10</div><h3>Construction</h3><p>L'app des coachs et des nageurs, testée en club.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="join" id="rejoindre">
+  <div class="wrap">
+    <h2>Viens nager avec nous</h2>
+    <p class="sub">On cherche 4 à 5 personnes. Pas besoin de connaître la natation, juste l'envie de résoudre un vrai problème.</p>
+    <div class="roles">
+      <div class="role">
+        <svg viewBox="0 0 52 52" fill="none" stroke="#12233A" stroke-width="3" stroke-linecap="round"><rect x="15" y="4" width="22" height="44" rx="5"/><path d="M23 40h6"/></svg>
+        <h3>Mobile</h3><p>L'app du bord du bassin</p>
+      </div>
+      <div class="role">
+        <svg viewBox="0 0 52 52" fill="none" stroke="#12233A" stroke-width="3" stroke-linecap="round"><rect x="19" y="6" width="14" height="24" rx="7"/><path d="M12 24a14 14 0 0 0 28 0M26 38v8M18 46h16"/></svg>
+        <h3>IA &amp; voix</h3><p>La voix dans le bruit</p>
+      </div>
+      <div class="role">
+        <svg viewBox="0 0 52 52" fill="none" stroke="#12233A" stroke-width="3" stroke-linecap="round"><ellipse cx="26" cy="12" rx="16" ry="6"/><path d="M10 12v28c0 3 7 6 16 6s16-3 16-6V12M10 26c0 3 7 6 16 6s16-3 16-6"/></svg>
+        <h3>Backend</h3><p>Des données bien protégées</p>
+      </div>
+      <div class="role">
+        <svg viewBox="0 0 52 52" fill="none" stroke="#12233A" stroke-width="3" stroke-linecap="round"><rect x="4" y="8" width="44" height="30" rx="3"/><path d="M18 46h16M26 38v8M12 30l8-9 7 5 11-12"/></svg>
+        <h3>Web</h3><p>Le tableau de bord du coach</p>
+      </div>
+      <div class="role">
+        <svg viewBox="0 0 52 52" fill="none" stroke="#12233A" stroke-width="3" stroke-linecap="round"><path d="M34 6l12 12-24 24H10V30z"/><path d="M28 12l12 12"/></svg>
+        <h3>Design</h3><p>Plus rapide qu'un carnet</p>
+      </div>
+    </div>
+    <div class="ctas"><a class="btn" href="https://innovation.epitech.eu/" target="_blank" rel="noopener">Voir Wavo sur Epitech Innovation</a></div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>Wavo, projet de fin d'études Epitech MSc, promotion 2028</span>
+    <span>Fondé par Ahmed, Cyril et Mohamed</span>
+  </div>
+</footer>
+
+</body>
+</html>
